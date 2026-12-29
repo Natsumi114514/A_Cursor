@@ -1,0 +1,289 @@
+{
+  "name": "嘉然 2D",
+  "kind": "sprite2d",
+  "thumb": "casual_idle/frame_00.png",
+  "actions": {
+    "idle": [
+      "casual_idle_right/frame_00.png",
+      "casual_idle_right/frame_01.png",
+      "casual_idle_right/frame_02.png",
+      "casual_idle_right/frame_03.png",
+      "casual_idle_right/frame_04.png",
+      "casual_idle_right/frame_05.png"
+    ],
+    "run": [
+      "casual_run/frame_00.png",
+      "casual_run/frame_01.png",
+      "casual_run/frame_02.png",
+      "casual_run/frame_03.png",
+      "casual_run/frame_04.png",
+      "casual_run/frame_05.png"
+    ],
+    "walk": [
+      "casual_run/frame_00.png",
+      "casual_run/frame_01.png",
+      "casual_run/frame_02.png",
+      "casual_run/frame_03.png",
+      "casual_run/frame_04.png",
+      "casual_run/frame_05.png"
+    ],
+    "run_up": [
+      "casual_run_up/frame_00.png",
+      "casual_run_up/frame_01.png",
+      "casual_run_up/frame_02.png",
+      "casual_run_up/frame_03.png",
+      "casual_run_up/frame_04.png",
+      "casual_run_up/frame_05.png"
+    ],
+    "run_down": [
+      "casual_run_down/frame_00.png",
+      "casual_run_down/frame_01.png",
+      "casual_run_down/frame_02.png",
+      "casual_run_down/frame_03.png",
+      "casual_run_down/frame_04.png",
+      "casual_run_down/frame_05.png"
+    ],
+    "run_up_right": [
+      "casual_run_up_right/frame_00.png",
+      "casual_run_up_right/frame_01.png",
+      "casual_run_up_right/frame_02.png",
+      "casual_run_up_right/frame_03.png",
+      "casual_run_up_right/frame_04.png",
+      "casual_run_up_right/frame_05.png"
+    ],
+    "run_down_right": [
+      "casual_run_down_right/frame_00.png",
+      "casual_run_down_right/frame_01.png",
+      "casual_run_down_right/frame_02.png",
+      "casual_run_down_right/frame_03.png",
+      "casual_run_down_right/frame_04.png",
+      "casual_run_down_right/frame_05.png"
+    ],
+    "patLeft": [
+      "casual_left_click/frame_00.png",
+      "casual_left_click/frame_01.png",
+      "casual_left_click/frame_02.png",
+      "casual_left_click/frame_03.png",
+      "casual_left_click/frame_04.png",
+      "casual_left_click/frame_05.png"
+    ],
+    "patLeft_up": [
+      "casual_left_click_up/frame_00.png",
+      "casual_left_click_up/frame_01.png",
+      "casual_left_click_up/frame_02.png",
+      "casual_left_click_up/frame_03.png",
+      "casual_left_click_up/frame_04.png",
+      "casual_left_click_up/frame_05.png"
+    ],
+    "patLeft_down": [
+      "casual_left_click_down/frame_00.png",
+      "casual_left_click_down/frame_01.png",
+      "casual_left_click_down/frame_02.png",
+      "casual_left_click_down/frame_03.png",
+      "casual_left_click_down/frame_04.png",
+      "casual_left_click_down/frame_05.png"
+    ],
+    "patLeft_up_right": [
+      "casual_left_click_up_right/frame_00.png",
+      "casual_left_click_up_right/frame_01.png",
+      "casual_left_click_up_right/frame_02.png",
+      "casual_left_click_up_right/frame_03.png",
+      "casual_left_click_up_right/frame_04.png",
+      "casual_left_click_up_right/frame_05.png"
+    ],
+    "patLeft_down_right": [
+      "casual_left_click_down_right/frame_00.png",
+      "casual_left_click_down_right/frame_01.png",
+      "casual_left_click_down_right/frame_02.png",
+      "casual_left_click_down_right/frame_03.png",
+      "casual_left_click_down_right/frame_04.png",
+      "casual_left_click_down_right/frame_05.png"
+    ],
+    "patRight": [
+      "casual_right_click/frame_00.png",
+      "casual_right_click/frame_01.png",
+      "casual_right_click/frame_02.png",
+      "casual_right_click/frame_03.png",
+      "casual_right_click/frame_04.png",
+      "casual_right_click/frame_05.png"
+    ],
+    "patRight_up": [
+      "casual_right_click_up/frame_00.png",
+      "casual_right_click_up/frame_01.png",
+      "casual_right_click_up/frame_02.png",
+      "casual_right_click_up/frame_03.png",
+      "casual_right_click_up/frame_04.png",
+      "casual_right_click_up/frame_05.png"
+    ],
+    "patRight_down": [
+      "casual_right_click_down/frame_00.png",
+      "casual_right_click_down/frame_01.png",
+      "casual_right_click_down/frame_02.png",
+      "casual_right_click_down/frame_03.png",
+      "casual_right_click_down/frame_04.png",
+      "casual_right_click_down/frame_05.png"
+    ],
+    "patRight_up_right": [
+      "casual_right_click_up_right/frame_00.png",
+      "casual_right_click_up_right/frame_01.png",
+      "casual_right_click_up_right/frame_02.png",
+      "casual_right_click_up_right/frame_03.png",
+      "casual_right_click_up_right/frame_04.png",
+      "casual_right_click_up_right/frame_05.png"
+    ],
+    "patRight_down_right": [
+      "casual_right_click_down_right/frame_00.png",
+      "casual_right_click_down_right/frame_01.png",
+      "casual_right_click_down_right/frame_02.png",
+      "casual_right_click_down_right/frame_03.png",
+      "casual_right_click_down_right/frame_04.png",
+      "casual_right_click_down_right/frame_05.png"
+    ],
+    "staff": [
+      "casual_middle_jump/frame_00.png",
+      "casual_middle_jump/frame_01.png",
+      "casual_middle_jump/frame_02.png",
+      "casual_middle_jump/frame_03.png",
+      "casual_middle_jump/frame_04.png",
+      "casual_middle_jump/frame_05.png"
+    ],
+    "carry": [
+      "casual_drag_donut/frame_00.png",
+      "casual_drag_donut/frame_01.png",
+      "casual_drag_donut/frame_02.png",
+      "casual_drag_donut/frame_03.png",
+      "casual_drag_donut/frame_04.png",
+      "casual_drag_donut/frame_05.png"
+    ],
+    "read": [
+      "casual_eat_right/frame_00.png",
+      "casual_eat_right/frame_01.png",
+      "casual_eat_right/frame_02.png",
+      "casual_eat_right/frame_03.png",
+      "casual_eat_right/frame_04.png",
+      "casual_eat_right/frame_05.png"
+    ],
+    "shy": [
+      "casual_happy_hearts/frame_00.png",
+      "casual_happy_hearts/frame_01.png",
+      "casual_happy_hearts/frame_02.png",
+      "casual_happy_hearts/frame_03.png",
+      "casual_happy_hearts/frame_04.png",
+      "casual_happy_hearts/frame_05.png"
+    ],
+    "dizzy": [
+      "casual_dizzy_fall/frame_00.png",
+      "casual_dizzy_fall/frame_01.png",
+      "casual_dizzy_fall/frame_02.png",
+      "casual_dizzy_fall/frame_03.png",
+      "casual_dizzy_fall/frame_04.png",
+      "casual_dizzy_fall/frame_05.png"
+    ],
+    "wave": [
+      "casual_volume_cheer/frame_00.png",
+      "casual_volume_cheer/frame_01.png",
+      "casual_volume_cheer/frame_02.png",
+      "casual_volume_cheer/frame_03.png",
+      "casual_volume_cheer/frame_04.png",
+      "casual_volume_cheer/frame_05.png"
+    ],
+    "outfit_change": [
+      "outfit_change/frame_00.png",
+      "outfit_change/frame_01.png",
+      "outfit_change/frame_02.png",
+      "outfit_change/frame_03.png",
+      "outfit_change/frame_04.png",
+      "outfit_change/frame_05.png"
+    ],
+    "pajama_wake": [
+      "pajama_wake/frame_00.png",
+      "pajama_wake/frame_01.png",
+      "pajama_wake/frame_02.png",
+      "pajama_wake/frame_03.png",
+      "pajama_wake/frame_04.png",
+      "pajama_wake/frame_05.png"
+    ],
+    "pajama_doze": [
+      "pajama_sleep/frame_00.png",
+      "pajama_sleep/frame_01.png",
+      "pajama_sleep/frame_02.png"
+    ],
+    "pajama_snooze": [
+      "pajama_sleep/frame_03.png",
+      "pajama_sleep/frame_04.png",
+      "pajama_sleep/frame_05.png"
+    ],
+    "sleep": [
+      "pajama_sleep/frame_03.png",
+      "pajama_sleep/frame_04.png",
+      "pajama_sleep/frame_05.png"
+    ],
+    "donut_prop": [
+      "donut_prop/frame_00.png"
+    ],
+    "read_down": [
+      "casual_eat/frame_00.png",
+      "casual_eat/frame_01.png",
+      "casual_eat/frame_02.png",
+      "casual_eat/frame_03.png",
+      "casual_eat/frame_04.png",
+      "casual_eat/frame_05.png"
+    ],
+    "read_down_right": [
+      "casual_eat_down_right/frame_00.png",
+      "casual_eat_down_right/frame_01.png",
+      "casual_eat_down_right/frame_02.png",
+      "casual_eat_down_right/frame_03.png",
+      "casual_eat_down_right/frame_04.png",
+      "casual_eat_down_right/frame_05.png"
+    ],
+    "read_up_right": [
+      "casual_eat_up_right/frame_00.png",
+      "casual_eat_up_right/frame_01.png",
+      "casual_eat_up_right/frame_02.png",
+      "casual_eat_up_right/frame_03.png",
+      "casual_eat_up_right/frame_04.png",
+      "casual_eat_up_right/frame_05.png"
+    ],
+    "read_up": [
+      "casual_eat_up/frame_00.png",
+      "casual_eat_up/frame_01.png",
+      "casual_eat_up/frame_02.png",
+      "casual_eat_up/frame_03.png",
+      "casual_eat_up/frame_04.png",
+      "casual_eat_up/frame_05.png"
+    ],
+    "idle_down": [
+      "casual_idle/frame_00.png",
+      "casual_idle/frame_01.png",
+      "casual_idle/frame_02.png",
+      "casual_idle/frame_03.png",
+      "casual_idle/frame_04.png",
+      "casual_idle/frame_05.png"
+    ],
+    "idle_down_right": [
+      "casual_idle_down_right/frame_00.png",
+      "casual_idle_down_right/frame_01.png",
+      "casual_idle_down_right/frame_02.png",
+      "casual_idle_down_right/frame_03.png",
+      "casual_idle_down_right/frame_04.png",
+      "casual_idle_down_right/frame_05.png"
+    ],
+    "idle_up_right": [
+      "casual_idle_up_right/frame_00.png",
+      "casual_idle_up_right/frame_01.png",
+      "casual_idle_up_right/frame_02.png",
+      "casual_idle_up_right/frame_03.png",
+      "casual_idle_up_right/frame_04.png",
+      "casual_idle_up_right/frame_05.png"
+    ],
+    "idle_up": [
+      "casual_idle_up/frame_00.png",
+      "casual_idle_up/frame_01.png",
+      "casual_idle_up/frame_02.png",
+      "casual_idle_up/frame_03.png",
+      "casual_idle_up/frame_04.png",
+      "casual_idle_up/frame_05.png"
+    ]
+  }
+}

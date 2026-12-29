@@ -1,0 +1,55 @@
+{
+  "name": "a-cursor",
+  "productName": "A Cursor",
+  "version": "1.0.0",
+  "description": "A Cursor - 3D/2D Interactive Desktop Cursor Companion",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:hook": "cd hook && go build -ldflags=\"-s -w -H=windowsgui\" -o ../bin/diana_hook.exe .",
+    "build:exe": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.asoul.acursor",
+    "productName": "A Cursor",
+    "compression": "normal",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "../dist_release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin"
+      },
+      {
+        "from": "assets",
+        "to": "assets"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/app_icon.ico"
+    },
+    "portable": {
+      "artifactName": "A Cursor.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.18.0"
+  }
+}

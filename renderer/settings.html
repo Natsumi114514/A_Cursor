@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>A Cursor</title>
+  <style>
+    :root {
+      --bg: #ececef;
+      --card: #f8f8f7;
+      --white: #ffffff;
+      --line: #e4e4e2;
+      --ink: #1d1d1f;
+      --muted: #76767a;
+      --accent: #e65c85;
+      --accent-soft: #fdecf2;
+      --ui: "Segoe UI Variable", "PingFang SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--ui);
+    }
+    button { font: inherit; color: inherit; border: 0; background: none; outline: none; cursor: pointer; }
+    canvas { display: block; }
+
+    #app {
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    #app.drop::after {
+      content: "松开即可导入模型或光标";
+      position: absolute;
+      inset: 10px;
+      z-index: 90;
+      border-radius: 18px;
+      border: 2.5px dashed var(--accent);
+      background: rgba(255, 255, 255, 0.86);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent);
+      pointer-events: none;
+    }
+
+    /* ---- Top Bar (Frameless Draggable Minimalist Header) ---- */
+    #bar {
+      height: 52px;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 0 16px;
+      -webkit-app-region: drag;
+    }
+    .bar-brand {
+      position: absolute;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+    }
+    .bar-brand img {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    }
+    .bar-brand span {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #36363a;
+    }
+    .seg {
+      display: inline-flex;
+      height: 32px;
+      padding: 2px;
+      border-radius: 16px;
+      background: #dcdce0;
+      -webkit-app-region: no-drag;
+    }
+    .seg button {
+      height: 28px;
+      min-width: 96px;
+      padding: 0 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #5c5c61;
+      transition: all 0.14s;
+      -webkit-app-region: no-drag;
+    }
+    .seg button.on {
+      background: var(--white);
+      color: var(--ink);
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .bar-right {
+      position: absolute;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      -webkit-app-region: no-drag;
+    }
+    .bar-sep {
+      width: 1px;
+      height: 14px;
+      background: #d2d2d7;
+      margin: 0 2px;
+    }
+    .icon-btn {
+      width: 28px; height: 28px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      color: #5c5c61;
+      background: rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.07);
+      transition: all 0.14s;
+      -webkit-app-region: no-drag;
+    }
+    .icon-btn:hover { background: var(--white); color: var(--ink); }
+    .icon-btn.warn { background: #fff4df; color: #c46b10; box-shadow: 0 0 0 1px #f2c985; }
+    .icon-btn.danger:hover { background: #fdeaea; color: #d63d48; }
+    .win-btn {
+      width: 28px; height: 28px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      color: #6b6b70;
+      transition: all 0.13s;
+      -webkit-app-region: no-drag;
+    }
+    .win-btn:hover { background: rgba(0, 0, 0, 0.07); color: var(--ink); }
+    .win-btn.close:hover { background: #e5484d; color: #ffffff; }
+
+    /* ---- Pages ---- */
+    .pages { flex: 1; min-height: 0; padding: 0 16px 16px; position: relative; }
+    .page { display: none; width: 100%; height: 100%; }
+    .page.on { display: block; }
+
+    /* ---- Tab 1: Borderless Action Showcase (4x3) ---- */
+    #page-show.on {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 4px 6px;
+      padding: 4px 4px 0;
+    }
+    .tile {
+      position: relative;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 6px;
+      cursor: pointer;
+      transition: background 0.14s;
+    }
+    .tile:hover { background: rgba(255, 255, 255, 0.52); }
+    .tile canvas {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 154px;
+      height: 116px;
+      pointer-events: none;
+    }
+    .tile span {
+      position: relative;
+      z-index: 2;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #555559;
+      line-height: 16px;
+    }
+    .tile.on span { font-weight: 700; color: var(--ink); }
+
+    /* ---- Tab 2: Model & Cursor Library ---- */
+    #page-lib.on {
+      display: grid;
+      grid-template-columns: 1fr 196px;
+      gap: 12px;
+    }
+    .panel-card {
+      background: var(--card);
+      border-radius: 18px;
+      box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 2px 10px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .lib-top {
+      height: 44px;
+      flex: none;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .seg.mini { height: 26px; border-radius: 13px; }
+    .seg.mini button { height: 22px; min-width: 72px; padding: 0 11px; border-radius: 11px; font-size: 12px; }
+    .lib-count { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+    .cards-grid {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: 118px;
+      gap: 8px;
+      align-content: start;
+    }
+    .cards-grid.cursor-mode {
+      grid-template-columns: repeat(2, 1fr);
+      grid-auto-rows: 106px;
+    }
+    .cards-grid::-webkit-scrollbar, .scroll::-webkit-scrollbar { width: 6px; }
+    .cards-grid::-webkit-scrollbar-thumb, .scroll::-webkit-scrollbar-thumb { border-radius: 3px; background: #cfcfd4; }
+
+    .mcard {
+      position: relative;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 6px 6px;
+      gap: 5px;
+      cursor: pointer;
+      transition: background 0.14s, box-shadow 0.14s;
+    }
+    .mcard:hover { background: var(--white); }
+    .mcard.on {
+      background: var(--white);
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+    .mcard img.thumb {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .mcard .name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #3a3a3e;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mcard.on .name { color: var(--ink); font-weight: 700; }
+    .mcard .badge {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #ebebf0;
+      color: #6b6b70;
+    }
+    .mcard .tools {
+      position: absolute;
+      right: 5px;
+      top: 5px;
+      display: none;
+      gap: 3px;
+    }
+    .mcard:hover .tools { display: flex; }
+    .mini-ico {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.15);
+      color: #555559;
+      display: grid;
+      place-items: center;
+    }
+    .mini-ico:hover { background: var(--accent); color: #fff; }
+
+    .cur-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 54px;
+    }
+    .cur-preview-row img {
+      width: 38px; height: 38px;
+      object-fit: contain;
+      background: #f5f5f7;
+      border-radius: 9px;
+      padding: 4px;
+      border: 1px solid #ececef;
+    }
+    .native-cur-ico {
+      width: 38px; height: 38px;
+      border-radius: 9px;
+      background: #f5f5f7;
+      border: 1px solid #ececef;
+      display: grid;
+      place-items: center;
+      color: #4a4a4e;
+    }
+
+    /* Right Import Sidebar */
+    .aside {
+      padding: 14px;
+      gap: 8px;
+    }
+    .aside h3 { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .aside .btn-row { display: flex; gap: 6px; margin-top: 2px; }
+    .btn-primary {
+      height: 32px;
+      flex: 1;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: filter 0.14s;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-soft {
+      height: 32px;
+      width: 100%;
+      border-radius: 10px;
+      background: var(--white);
+      box-shadow: 0 0 0 1px #dcdce0;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.14s;
+    }
+    .btn-soft:hover { box-shadow: 0 0 0 1.5px var(--accent); color: var(--accent); }
+    .drop-hint {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin: 2px 0 6px;
+    }
+    .fmt-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 9px;
+      background: var(--white);
+      box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+      font-size: 12px;
+      font-weight: 600;
+      color: #3a3a3e;
+    }
+    .fmt-pill i { font-style: normal; font-size: 11px; font-weight: 500; color: var(--muted); }
+    .link-btn {
+      margin-top: auto;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px;
+      border-radius: 8px;
+    }
+    .link-btn:hover { background: #ebebee; color: var(--ink); }
+
+    /* ---- Tab 3: Minimalist 2-Column x 8-Row Settings Card ---- */
+    #page-set.on {
+      display: grid;
+      background: var(--card);
+      border-radius: 18px;
+      box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 2px 10px rgba(0, 0, 0, 0.04);
+      padding: 6px 0;
+      grid-template: repeat(8, 1fr) / repeat(2, minmax(0, 1fr));
+      grid-auto-flow: column;
+    }
+    .srow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 22px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #2b2b2e;
+      white-space: nowrap;
+      position: relative;
+    }
+    .srow:not(:nth-child(8n)):not(:last-child) {
+      border-bottom: 1px solid var(--line);
+    }
+    .srow.off { opacity: 0.42; }
+    .srow > span { margin-right: auto; }
+
+    /* Inline Keycap */
+    .keycap {
+      flex: none;
+      height: 24px;
+      min-width: 42px;
+      padding: 0 8px;
+      border-radius: 7px;
+      background: var(--white);
+      box-shadow: 0 0 0 1px #d6d6da, 0 1.5px 0 #d6d6da;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #46464a;
+      transition: all 0.14s;
+    }
+    .keycap:hover { box-shadow: 0 0 0 1px var(--accent), 0 1.5px 0 var(--accent); color: var(--accent); }
+    .keycap.none { background: none; box-shadow: 0 0 0 1px #dcdce0; color: #9c9ca2; font-family: var(--ui); font-weight: 500; }
+    .keycap.rec { background: var(--accent); box-shadow: none; color: #fff; font-family: var(--ui); }
+
+    /* Minimal iOS Switch */
+    .sw {
+      flex: none;
+      width: 38px; height: 22px;
+      border-radius: 11px;
+      background: #ccccd1;
+      position: relative;
+      transition: background 0.16s;
+    }
+    .sw::after {
+      content: "";
+      position: absolute;
+      left: 2px; top: 2px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      transition: transform 0.16s;
+    }
+    .sw.on { background: var(--accent); }
+    .sw.on::after { transform: translateX(16px); }
+
+    /* Clean Slider */
+    .srow input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 122px;
+      height: 22px;
+      background: none;
+      outline: none;
+      cursor: pointer;
+    }
+    .srow input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--accent) var(--v, 50%), #d6d6da var(--v, 50%));
+    }
+    .srow input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 17px; height: 17px;
+      margin-top: -6px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 1px 4px rgba(0, 0, 0, 0.22);
+    }
+    .srow b {
+      flex: none;
+      width: 44px;
+      text-align: right;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+    .srow em { font-style: normal; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+    .pill-toggle {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 12px;
+      background: #e6e6ea;
+      color: #65656a;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.14s;
+    }
+    .pill-toggle.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px #f3b5c8; }
+    .more-btn {
+      height: 25px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--white);
+      box-shadow: 0 0 0 1px #d6d6da;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .more-btn:hover { box-shadow: 0 0 0 1px var(--accent); color: var(--accent); }
+
+    /* ---- Hover Tooltip (#tip) ---- */
+    #tip {
+      position: fixed;
+      z-index: 80;
+      max-width: 260px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: #1f1f23;
+      color: #f4f4f6;
+      font-size: 12px;
+      line-height: 1.5;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.12s, transform 0.12s;
+    }
+    #tip.show { opacity: 1; transform: none; }
+
+    /* ---- Modal Overlay (#over) ---- */
+    #over {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(24, 24, 28, 0.28);
+      display: none;
+      place-items: center;
+    }
+    #over.show { display: grid; }
+    .modal {
+      width: 580px;
+      max-height: 410px;
+      border-radius: 18px;
+      background: var(--card);
+      box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16), 0 16px 46px rgba(0, 0, 0, 0.22);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal header {
+      height: 44px;
+      padding: 0 14px 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .modal header h2 { font-size: 14.5px; font-weight: 700; }
+    .modal .xbtn {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      font-size: 17px;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+    }
+    .modal .xbtn:hover { background: #e5e5e8; color: var(--ink); }
+    .modal .mbody {
+      padding: 14px 18px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Pause Modal Lists */
+    .m-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .m-box {
+      height: 225px;
+      overflow-y: auto;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 6px;
+    }
+    .app-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .app-item:hover { background: #f3f3f6; }
+    .app-item button {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+    }
+    .app-item button:hover { background: var(--accent); color: #fff; }
+    .empty-msg { padding: 48px 10px; text-align: center; font-size: 12px; color: #9c9ca2; }
+
+    /* Custom 3-Slot Cursor Modal */
+    .cur-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .cslot {
+      border: 1.5px dashed #d4d4d9;
+      background: var(--white);
+      border-radius: 12px;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.14s;
+    }
+    .cslot:hover { border-color: var(--accent); }
+    .cslot img { width: 46px; height: 46px; object-fit: contain; }
+    .cslot .ph {
+      width: 46px; height: 46px;
+      border-radius: 10px;
+      background: #f2f2f5;
+      display: grid;
+      place-items: center;
+      color: #a0a0a6;
+    }
+    .cslot span { font-size: 12px; font-weight: 600; color: #4a4a4e; }
+    .field-line { display: flex; align-items: center; gap: 10px; }
+    .field-line label { font-size: 12.5px; font-weight: 600; color: #4a4a4e; min-width: 62px; }
+    .text-in {
+      flex: 1;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid #d6d6da;
+      background: var(--white);
+      padding: 0 10px;
+      font: 500 13px var(--ui);
+      outline: none;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .text-in:focus { border-color: var(--accent); }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      z-index: 95;
+      transform: translate(-50%, 10px);
+      opacity: 0;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: #232327;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      pointer-events: none;
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    #toast.err { background: #c83e46; }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <div class="bar-brand">
+      <img src="diana://app_icon_tray.png" onerror="this.src='diana://casual/thumb.png'" alt="" />
+      <span>A Cursor</span>
+    </div>
+    <div class="seg" id="mainTabs">
+      <button class="on" data-tab="show">动作展示</button>
+      <button data-tab="lib">模型与光标</button>
+      <button data-tab="set">偏好设置</button>
+    </div>
+    <div class="bar-right">
+      <button id="btnGameTop" class="icon-btn" data-tip="进入或退出游戏暂停模式（F7）">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </button>
+      <button id="btnQuitTop" class="icon-btn danger" data-tip="完全退出 A Cursor 并还原系统指针">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+      </button>
+      <span class="bar-sep"></span>
+      <button id="btnMinTop" class="win-btn" data-tip="最小化">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button id="btnCloseTop" class="win-btn close" data-tip="隐藏到托盘（后台继续运行）">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="pages">
+    <!-- Tab 1: Borderless 4x3 Action Stage -->
+    <section id="page-show" class="page on"></section>
+
+    <!-- Tab 2: Models & Cursors Library -->
+    <section id="page-lib" class="page">
+      <div class="panel-card">
+        <div class="lib-top">
+          <div class="seg mini" id="libTabs">
+            <button class="on" data-sub="models">角色模型</button>
+            <button data-sub="cursors">光标外观</button>
+          </div>
+          <span id="libCount" class="lib-count"></span>
+        </div>
+        <div id="libGrid" class="cards-grid"></div>
+      </div>
+
+      <aside class="panel-card aside" id="libAside"></aside>
+    </section>
+
+    <!-- Tab 3: Minimalist 2x8 Settings Card (Zero Clutter Text) -->
+    <section id="page-set" class="page">
+      <!-- Left Column (8 rows) -->
+      <div class="srow" data-tip="在桌面上显示或隐藏角色；点键帽可改快捷键（支持穿透已占用按键）">
+        <span>桌面显示</span>
+        <button class="keycap" data-key="keyToggle"></button>
+        <button class="sw" data-sw="visible"></button>
+      </div>
+      <div class="srow" data-tip="一键进入/退出游戏暂停模式：停渲染、隐角色并还原原生指针">
+        <span>游戏暂停</span>
+        <button class="keycap" data-key="keyGameMode"></button>
+        <button class="sw" id="swGame"></button>
+      </div>
+      <div class="srow" data-tip="开启高清自定义光标，退出或暂停时自动还原系统指针">
+        <span>自定义光标</span>
+        <button class="keycap" data-key="keyCursor"></button>
+        <button class="sw" data-sw="customCursor"></button>
+      </div>
+      <div class="srow" data-tip="关掉此窗口后可随时按快捷键重新呼出控制中心">
+        <span>呼出面板</span>
+        <button class="keycap" data-key="keySettings"></button>
+      </div>
+      <div class="srow" data-tip="指到按钮、链接或输入框时自动缩小，减少遮挡">
+        <span>悬停缩小</span>
+        <button class="sw" data-sw="enableSmall"></button>
+      </div>
+      <div class="srow" data-tip="调节系统音量时随机弹出嘉然经典名言气泡">
+        <span>音量名言</span>
+        <button class="sw" data-sw="volumeReact"></button>
+      </div>
+      <div class="srow" data-tip="调节音量时播放清脆柔和的提示音">
+        <span>音量提示音</span>
+        <button class="sw" data-sw="volumeSound"></button>
+      </div>
+      <div class="srow" data-tip="电脑开机登录后自动启动 A Cursor">
+        <span>开机自启动</span>
+        <button class="sw" data-sw="autoLaunch"></button>
+      </div>
+
+      <!-- Right Column (8 rows) -->
+      <div class="srow" data-tip="调整桌面上角色的身高（双击滑块恢复 165px）">
+        <span>角色大小</span>
+        <input type="range" min="95" max="250" step="5" data-num="size" data-def="165" data-unit="px" />
+        <b></b>
+      </div>
+      <div class="srow" id="rowCurSize" data-tip="调整高清自定义光标的显示尺寸（双击滑块恢复 36px）">
+        <span>光标大小</span>
+        <input type="range" min="24" max="56" step="2" data-num="cursorSize" data-def="36" data-unit="px" />
+        <b></b>
+      </div>
+      <div class="srow" id="rowSmall" data-tip="悬停按钮或输入框时缩小的比例（双击恢复 65%）">
+        <span>缩小比例</span>
+        <input type="range" min="45" max="95" step="5" data-num="smallScale" data-def="65" data-unit="%" />
+        <b></b>
+      </div>
+      <div class="srow" data-tip="敲键盘时角色变淡不挡文字，动鼠标立刻恢复（0% 关闭）">
+        <span>打字淡出</span>
+        <input type="range" min="0" max="90" step="5" data-num="typingFade" data-def="70" data-unit="%" />
+        <b></b>
+      </div>
+      <div class="srow" data-tip="数值越小越容易触发轻摇害羞与猛摇转晕（双击恢复 85%）">
+        <span>摇晃力度</span>
+        <input type="range" min="50" max="150" step="5" data-num="shakeForce" data-def="85" data-unit="%" />
+        <b></b>
+      </div>
+      <div class="srow" data-tip="无操作多久后自动换睡衣趴下睡觉（双击恢复 30s）">
+        <span>休眠等待</span>
+        <input type="range" min="10" max="180" step="5" data-num="sitAfterSec" data-def="30" data-unit="s" />
+        <b></b>
+      </div>
+      <div class="srow" data-tip="控制鼠标点击时的粉色水波纹与角色脚底柔和阴影">
+        <span>界面特效</span>
+        <div style="display:flex;gap:6px;">
+          <button class="pill-toggle" data-pill="clickRipple">水波纹</button>
+          <button class="pill-toggle" data-pill="showShadow">脚底影</button>
+        </div>
+      </div>
+      <div class="srow" data-tip="全屏游戏或名单内软件运行时自动隐藏并让出性能">
+        <span>暂停名单</span>
+        <em id="pauseCount"></em>
+        <button class="more-btn" id="btnOpenApps">管理</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="over"></div>
+  <div id="tip"></div>
+  <div id="toast"></div>
+</div>
+
+<canvas id="sharedGL" width="220" height="166" style="display:none;"></canvas>
+<script src="./math3d.js"></script>
+<script src="./webgl_renderer.js"></script>
+<script src="./fx_overlay.js"></script>
+<script>
+  const { REST, clamp } = window.DianaMath;
+  let currentCfg = {};
+  let isGamePaused = false;
+  let libData = { models: [], cursors: [], activeModel: 'builtin_diana', activeCursorPack: 'builtin_jxt' };
+  let libSubTab = 'models';
+  let runningApps = [];
+  let recordingKeyBtn = null;
+
+  const SVG = {
+    upload: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+    folder: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>',
+    wand:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="M15 9h.01"/><path d="M17.8 6.2 19 5"/><path d="m3 21 9-9"/><path d="M12.2 6.2 11 5"/></svg>',
+    edit:   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+    trash:  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+    cursor: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 4 7.07 17 2.51-7.39L21 11.07z"/></svg>',
+    plus:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  };
+
+  // ---- Toast ----
+  let toastTimer = null;
+  function showToast(msg, isErr = false) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = isErr ? 'show err' : 'show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = ''; }, isErr ? 3600 : 2400);
+  }
+
+  // ---- Hover Tooltip ----
+  const tipEl = document.getElementById('tip');
+  let tipTarget = null;
+  document.addEventListener('pointerover', (e) => {
+    const el = e.target.closest('[data-tip]');
+    if (!el || el === tipTarget) return;
+    tipTarget = el;
+    tipEl.textContent = el.dataset.tip;
+    tipEl.classList.add('show');
+    const r = el.getBoundingClientRect();
+    const tw = tipEl.offsetWidth || 200;
+    const th = tipEl.offsetHeight || 36;
+    let left = r.left + r.width * 0.5 - tw * 0.5;
+    left = Math.max(10, Math.min(window.innerWidth - tw - 10, left));
+    let top = r.bottom + 7;
+    if (top + th > window.innerHeight - 10) top = r.top - th - 7;
+    tipEl.style.left = left + 'px';
+    tipEl.style.top = top + 'px';
+  });
+  document.addEventListener('pointerout', (e) => {
+    if (tipTarget && !tipTarget.contains(e.relatedTarget)) {
+      tipTarget = null;
+      tipEl.classList.remove('show');
+    }
+  });
+
+  // ---- Main Navigation ----
+  document.querySelectorAll('#mainTabs button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#mainTabs button').forEach((b) => b.classList.remove('on'));
+      document.querySelectorAll('.page').forEach((p) => p.classList.remove('on'));
+      btn.classList.add('on');
+      document.getElementById('page-' + btn.dataset.tab).classList.add('on');
+      if (btn.dataset.tab === 'lib') renderLibrary();
+    });
+  });
+
+  document.getElementById('btnGameTop').onclick = () => window.dianaAPI.toggleGameMode();
+  document.getElementById('btnQuitTop').onclick = () => window.dianaAPI.quitApp();
+  document.getElementById('btnMinTop').onclick = () => window.dianaAPI.winMinimize();
+  document.getElementById('btnCloseTop').onclick = () => window.dianaAPI.winClose();
+
+  // ---- Modal Helper ----
+  const overEl = document.getElementById('over');
+  let modalKind = null;
+  function openModal(kind, title, contentNode) {
+    modalKind = kind;
+    const m = document.createElement('div');
+    m.className = 'modal';
+    const hd = document.createElement('header');
+    hd.innerHTML = `<h2>${title}</h2><button class="xbtn">×</button>`;
+    hd.querySelector('.xbtn').onclick = closeModal;
+    const bd = document.createElement('div');
+    bd.className = 'mbody';
+    bd.appendChild(contentNode);
+    m.append(hd, bd);
+    overEl.replaceChildren(m);
+    overEl.classList.add('show');
+  }
+  function closeModal() {
+    modalKind = null;
+    overEl.classList.remove('show');
+  }
+  overEl.addEventListener('click', (e) => { if (e.target === overEl) closeModal(); });
+
+  // ---- Settings UI Sync ----
+  function fmtKey(acc) {
+    if (!acc) return '未设置';
+    return acc.replace('CommandOrControl', 'Ctrl');
+  }
+
+  function syncSettingsUI() {
+    document.querySelectorAll('[data-sw]').forEach((sw) => {
+      const k = sw.dataset.sw;
+      const v = k === 'enableSmall' ? currentCfg.enableSmall !== false : !!currentCfg[k];
+      sw.classList.toggle('on', v);
+    });
+    document.getElementById('swGame').classList.toggle('on', isGamePaused);
+    document.getElementById('btnGameTop').classList.toggle('warn', isGamePaused);
+
+    document.querySelectorAll('[data-pill]').forEach((p) => {
+      p.classList.toggle('on', !!currentCfg[p.dataset.pill]);
+    });
+
+    document.querySelectorAll('input[data-num]').forEach((inp) => {
+      const k = inp.dataset.num;
+      const val = currentCfg[k] ?? Number(inp.dataset.def);
+      inp.value = val;
+      const pct = ((val - Number(inp.min)) / (Number(inp.max) - Number(inp.min))) * 100;
+      inp.style.setProperty('--v', pct.toFixed(1) + '%');
+      const b = inp.nextElementSibling;
+      if (b) b.textContent = val + (inp.dataset.unit || '');
+    });
+
+    document.getElementById('rowSmall').classList.toggle('off', currentCfg.enableSmall === false);
+    document.getElementById('rowCurSize').classList.toggle('off', !currentCfg.customCursor);
+
+    document.querySelectorAll('.keycap').forEach((btn) => {
+      if (btn === recordingKeyBtn) return;
+      const val = currentCfg[btn.dataset.key] || '';
+      btn.textContent = fmtKey(val);
+      btn.classList.toggle('none', !val);
+    });
+
+    const n = (currentCfg.pauseApps || []).length;
+    document.getElementById('pauseCount').textContent = n ? `${n} 个` : (currentCfg.pauseFullscreen ? '仅全屏' : '未开启');
+  }
+
+  // Bind switches, pills, sliders
+  document.querySelectorAll('[data-sw]').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      const k = sw.dataset.sw;
+      if (k === 'visible') {
+        currentCfg.visible = !currentCfg.visible;
+        window.dianaAPI.toggleVisible();
+      } else {
+        const cur = k === 'enableSmall' ? currentCfg.enableSmall !== false : !!currentCfg[k];
+        currentCfg[k] = !cur;
+        window.dianaAPI.updateConfig({ [k]: currentCfg[k] });
+      }
+      syncSettingsUI();
+    });
+  });
+  document.getElementById('swGame').addEventListener('click', () => window.dianaAPI.toggleGameMode());
+
+  document.querySelectorAll('[data-pill]').forEach((p) => {
+    p.addEventListener('click', () => {
+      const k = p.dataset.pill;
+      currentCfg[k] = !currentCfg[k];
+      window.dianaAPI.updateConfig({ [k]: currentCfg[k] });
+      syncSettingsUI();
+    });
+  });
+
+  document.querySelectorAll('input[data-num]').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      const k = inp.dataset.num;
+      currentCfg[k] = Number(inp.value);
+      syncSettingsUI();
+      window.dianaAPI.updateConfig({ [k]: currentCfg[k] });
+    });
+    inp.addEventListener('dblclick', () => {
+      const k = inp.dataset.num;
+      currentCfg[k] = Number(inp.dataset.def);
+      syncSettingsUI();
+      window.dianaAPI.updateConfig({ [k]: currentCfg[k] });
+    });
+  });
+
+  // ---- WH_KEYBOARD_LL Zero-Conflict Shortcut Recorder ----
+  function stopRecording() {
+    if (!recordingKeyBtn) return;
+    recordingKeyBtn.classList.remove('rec');
+    recordingKeyBtn = null;
+    window.dianaAPI.pauseShortcuts(false);
+    syncSettingsUI();
+  }
+  document.querySelectorAll('.keycap').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (recordingKeyBtn === btn) return stopRecording();
+      if (recordingKeyBtn) recordingKeyBtn.classList.remove('rec');
+      recordingKeyBtn = btn;
+      btn.classList.add('rec');
+      btn.textContent = '请按键…';
+      window.dianaAPI.pauseShortcuts(true);
+    });
+  });
+  window.addEventListener('blur', stopRecording);
+  window.dianaAPI.onKeyRecorded((ev) => {
+    if (!recordingKeyBtn || !ev) return;
+    const k = ev.key || '';
+    if (k === 'Escape') return stopRecording();
+    if (k === 'Backspace' || k === 'Delete') {
+      const field = recordingKeyBtn.dataset.key;
+      currentCfg[field] = '';
+      window.dianaAPI.updateConfig({ [field]: '' });
+      return stopRecording();
+    }
+    const mods = [];
+    if (ev.ctrl) mods.push('CommandOrControl');
+    if (ev.alt) mods.push('Alt');
+    if (ev.shift) mods.push('Shift');
+    if (!/^F([1-9]|1[0-9]|2[0-4])$/.test(k) && mods.length === 0) {
+      recordingKeyBtn.textContent = '需加 Ctrl/Alt';
+      return;
+    }
+    const acc = [...mods, k].join('+');
+    const field = recordingKeyBtn.dataset.key;
+    currentCfg[field] = acc;
+    window.dianaAPI.updateConfig({ [field]: acc });
+    stopRecording();
+    showToast(`快捷键已设为 ${fmtKey(acc)}`);
+  });
+
+  // ---- Pause Apps Modal ----
+  function renderPauseModal() {
+    const wrap = document.createElement('div');
+    wrap.style.display = 'flex';
+    wrap.style.flexDirection = 'column';
+    wrap.style.gap = '10px';
+
+    const topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;background:#fff;padding:8px 12px;border-radius:11px;border:1px solid var(--line);font-size:13px;font-weight:600;';
+    topRow.innerHTML = `<span>全屏游戏 / 应用自动暂停</span><button class="sw ${currentCfg.pauseFullscreen ? 'on' : ''}"></button>`;
+    topRow.querySelector('.sw').onclick = (e) => {
+      currentCfg.pauseFullscreen = !currentCfg.pauseFullscreen;
+      e.currentTarget.classList.toggle('on', currentCfg.pauseFullscreen);
+      window.dianaAPI.updateConfig({ pauseFullscreen: currentCfg.pauseFullscreen });
+      syncSettingsUI();
+    };
+
+    const cols = document.createElement('div');
+    cols.className = 'm-two';
+    const paused = currentCfg.pauseApps || [];
+    const pausedSet = new Set(paused.map((x) => x.toLowerCase()));
+    const avail = runningApps.filter((x) => !pausedSet.has(x.toLowerCase()));
+
+    const mkCol = (title, items, isAdd) => {
+      const sec = document.createElement('div');
+      sec.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;font-weight:700;color:var(--muted);"><span>${title}</span>${isAdd ? '<button class="more-btn" style="height:22px;padding:0 8px;font-size:11px;">刷新</button>' : ''}</div>`;
+      if (isAdd) sec.querySelector('button').onclick = () => window.dianaAPI.requestApps();
+      const box = document.createElement('div');
+      box.className = 'm-box';
+      if (!items.length) {
+        box.innerHTML = `<div class="empty-msg">${isAdd ? '暂无其他运行窗口' : '还没有添加软件'}</div>`;
+      } else {
+        for (const name of items) {
+          const r = document.createElement('div');
+          r.className = 'app-item';
+          r.innerHTML = `<span>${name}</span><button>${isAdd ? '+ 加入' : '移除'}</button>`;
+          r.querySelector('button').onclick = () => {
+            if (isAdd) currentCfg.pauseApps = [...(currentCfg.pauseApps || []), name];
+            else currentCfg.pauseApps = (currentCfg.pauseApps || []).filter((x) => x !== name);
+            window.dianaAPI.updateConfig({ pauseApps: currentCfg.pauseApps });
+            syncSettingsUI();
+            renderPauseModal();
+          };
+          box.appendChild(r);
+        }
+      }
+      sec.appendChild(box);
+      return sec;
+    };
+
+    cols.append(mkCol('已暂停名单', paused, false), mkCol('正在运行', avail, true));
+    wrap.append(topRow, cols);
+    openModal('apps', '暂停名单', wrap);
+  }
+  document.getElementById('btnOpenApps').onclick = () => {
+    renderPauseModal();
+    window.dianaAPI.requestApps();
+  };
+
+  // ---- Custom 3-Slot Cursor Creator Modal ----
+  function openCursorBuilderModal() {
+    const state = { name: '', arrow: '', hand: '', ibeam: '', hotspot: 'topleft' };
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;';
+
+    const nameRow = document.createElement('div');
+    nameRow.className = 'field-line';
+    nameRow.innerHTML = `<label>套件名称</label><input class="text-in" placeholder="例如：草莓蝴蝶结光标" maxlength="20" />`;
+    nameRow.querySelector('input').oninput = (e) => { state.name = e.target.value; };
+
+    const slots = document.createElement('div');
+    slots.className = 'cur-slots';
+    const mkSlot = (key, title) => {
+      const box = document.createElement('div');
+      box.className = 'cslot';
+      const renderSlot = () => {
+        if (state[key]) {
+          const url = 'file:///' + state[key].replace(/\\/g, '/');
+          box.innerHTML = `<img src="${url}" /><span>${title}</span>`;
+        } else {
+          box.innerHTML = `<div class="ph">${SVG.plus}</div><span>${title}</span>`;
+        }
+      };
+      renderSlot();
+      box.onclick = async () => {
+        const p = await window.dianaAPI.pickImageFile();
+        if (p) { state[key] = p; renderSlot(); }
+      };
+      return box;
+    };
+    slots.append(mkSlot('arrow', '常规箭头（必填）'), mkSlot('hand', '悬停手指（可选）'), mkSlot('ibeam', '文本输入（可选）'));
+
+    const hsRow = document.createElement('div');
+    hsRow.className = 'field-line';
+    hsRow.innerHTML = `<label>点击热点</label><div class="seg mini"><button class="on" data-hs="topleft">左上角尖端</button><button data-hs="center">图标中心</button></div>`;
+    hsRow.querySelectorAll('button').forEach((b) => {
+      b.onclick = () => {
+        hsRow.querySelectorAll('button').forEach((x) => x.classList.remove('on'));
+        b.classList.add('on');
+        state.hotspot = b.dataset.hs;
+      };
+    });
+
+    const saveBtn = document.createElement('button');
+    saveBtn.className = 'btn-primary';
+    saveBtn.style.height = '34px';
+    saveBtn.textContent = '保存并立即启用';
+    saveBtn.onclick = async () => {
+      const r = await window.dianaAPI.createCustomCursor({
+        name: state.name,
+        arrowPath: state.arrow,
+        handPath: state.hand,
+        ibeamPath: state.ibeam,
+        hotspotMode: state.hotspot,
+      });
+      if (r && r.ok) {
+        closeModal();
+        showToast(`已启用光标「${r.name}」`);
+      } else {
+        showToast((r && r.error) || '创建失败', true);
+      }
+    };
+
+    wrap.append(nameRow, slots, hsRow, saveBtn);
+    openModal('cursor_builder', '自定义光标三件套', wrap);
+  }
+
+  // ---- Model & Cursor Library Tab ----
+  document.querySelectorAll('#libTabs button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#libTabs button').forEach((b) => b.classList.remove('on'));
+      btn.classList.add('on');
+      libSubTab = btn.dataset.sub;
+      renderLibrary();
+    });
+  });
+
+  function renderLibrary() {
+    const grid = document.getElementById('libGrid');
+    const aside = document.getElementById('libAside');
+    const countEl = document.getElementById('libCount');
+    grid.classList.toggle('cursor-mode', libSubTab === 'cursors');
+    grid.innerHTML = '';
+
+    if (libSubTab === 'models') {
+      const list = libData.models || [];
+      countEl.textContent = `${list.length} 个模型`;
+      for (const m of list) {
+        const c = document.createElement('div');
+        c.className = 'mcard' + (libData.activeModel === m.id ? ' on' : '');
+        const tag = m.kind === 'image2d' ? '2D图' : m.kind === 'sprite2d' ? '2D序列' : '3D';
+        c.innerHTML = `<span class="badge">${tag}</span><img class="thumb" src="${m.thumbUrl || 'diana://casual/thumb.png'}" /><span class="name">${m.name}</span>`;
+        if (!m.builtin) {
+          const tools = document.createElement('div');
+          tools.className = 'tools';
+          const bEdit = document.createElement('button');
+          bEdit.className = 'mini-ico';
+          bEdit.innerHTML = SVG.edit;
+          bEdit.onclick = async (e) => {
+            e.stopPropagation();
+            const nm = prompt('输入新的模型名称：', m.name);
+            if (nm && nm.trim()) await window.dianaAPI.renameModel(m.id, nm.trim());
+          };
+          const bDel = document.createElement('button');
+          bDel.className = 'mini-ico';
+          bDel.innerHTML = SVG.trash;
+          bDel.onclick = async (e) => {
+            e.stopPropagation();
+            await window.dianaAPI.deleteModel(m.id);
+            showToast(`已删除「${m.name}」`);
+          };
+          tools.append(bEdit, bDel);
+          c.appendChild(tools);
+        }
+        c.onclick = () => {
+          currentCfg.activeModel = m.id;
+          libData.activeModel = m.id;
+          window.dianaAPI.updateConfig({ activeModel: m.id });
+          renderLibrary();
+          showToast(`已切换模型：${m.name}`);
+        };
+        grid.appendChild(c);
+      }
+
+      aside.innerHTML = `
+        <h3>导入模型</h3>
+        <div class="btn-row">
+          <button class="btn-primary" id="impModelFile">${SVG.upload} 文件</button>
+          <button class="btn-primary" id="impModelDir">${SVG.folder} 文件夹</button>
+        </div>
+        <div class="drop-hint">也可以直接拖进窗口</div>
+        <h3 style="margin-top:4px;">支持格式</h3>
+        <div class="fmt-pill"><span>3D 角色包</span><i>.zip / 文件夹</i></div>
+        <div class="fmt-pill"><span>2D 动作序列</span><i>帧文件夹 / .zip</i></div>
+        <div class="fmt-pill"><span>2D 透明图</span><i>.png .webp .gif</i></div>
+        <button class="link-btn" id="openModelsFolder">${SVG.folder} 打开模型目录</button>
+      `;
+      aside.querySelector('#impModelFile').onclick = async () => {
+        const r = await window.dianaAPI.importModelFile();
+        if (r && r.ok) showToast(`已导入模型「${r.name}」`);
+        else if (r && !r.canceled) showToast(r.error || '导入失败', true);
+      };
+      aside.querySelector('#impModelDir').onclick = async () => {
+        const r = await window.dianaAPI.importModelFolder();
+        if (r && r.ok) showToast(`已导入模型「${r.name}」`);
+        else if (r && !r.canceled) showToast(r.error || '导入失败', true);
+      };
+      aside.querySelector('#openModelsFolder').onclick = () => window.dianaAPI.openLibraryDir('models');
+    } else {
+      const list = libData.cursors || [];
+      countEl.textContent = `${list.length + 1} 套光标`;
+
+      // Built-in Native System Cursor card
+      const nativeCard = document.createElement('div');
+      nativeCard.className = 'mcard' + (!currentCfg.customCursor ? ' on' : '');
+      nativeCard.innerHTML = `<div class="cur-preview-row"><div class="native-cur-ico">${SVG.cursor}</div></div><span class="name">系统原生光标</span>`;
+      nativeCard.onclick = () => {
+        currentCfg.customCursor = false;
+        window.dianaAPI.updateConfig({ customCursor: false });
+        syncSettingsUI();
+        renderLibrary();
+        showToast('已切回系统原生光标');
+      };
+      grid.appendChild(nativeCard);
+
+      for (const p of list) {
+        const active = !!currentCfg.customCursor && libData.activeCursorPack === p.id;
+        const c = document.createElement('div');
+        c.className = 'mcard' + (active ? ' on' : '');
+        const uA = `${p.baseUrl}/${encodeURIComponent(p.meta.arrow.file)}`;
+        const uH = `${p.baseUrl}/${encodeURIComponent(p.meta.hand.file)}`;
+        const uB = `${p.baseUrl}/${encodeURIComponent(p.meta.ibeam.file)}`;
+        c.innerHTML = `<div class="cur-preview-row"><img src="${uA}" /><img src="${uH}" /><img src="${uB}" /></div><span class="name">${p.name}</span>`;
+        if (!p.builtin) {
+          const tools = document.createElement('div');
+          tools.className = 'tools';
+          const bDel = document.createElement('button');
+          bDel.className = 'mini-ico';
+          bDel.innerHTML = SVG.trash;
+          bDel.onclick = async (e) => {
+            e.stopPropagation();
+            await window.dianaAPI.deleteCursor(p.id);
+            showToast(`已删除光标「${p.name}」`);
+          };
+          tools.appendChild(bDel);
+          c.appendChild(tools);
+        }
+        c.onclick = () => {
+          currentCfg.customCursor = true;
+          currentCfg.activeCursorPack = p.id;
+          libData.activeCursorPack = p.id;
+          window.dianaAPI.updateConfig({ customCursor: true, activeCursorPack: p.id });
+          syncSettingsUI();
+          renderLibrary();
+          showToast(`已启用光标：${p.name}`);
+        };
+        grid.appendChild(c);
+      }
+
+      aside.innerHTML = `
+        <h3>导入光标</h3>
+        <div class="btn-row">
+          <button class="btn-primary" id="impCurFile">${SVG.upload} 图片/包</button>
+          <button class="btn-primary" id="impCurDir">${SVG.folder} 文件夹</button>
+        </div>
+        <button class="btn-soft" id="btnBuildCur" style="margin-top:2px;">${SVG.wand} 自定义三件套</button>
+        <div class="drop-hint">256px 高清抗锯齿渲染</div>
+        <div class="fmt-pill"><span>支持格式</span><i>.png .webp .cur .zip</i></div>
+        <button class="link-btn" id="openCursorsFolder">${SVG.folder} 打开光标目录</button>
+      `;
+      aside.querySelector('#impCurFile').onclick = async () => {
+        const r = await window.dianaAPI.importCursorFile();
+        if (r && r.ok) showToast(`已导入光标「${r.name}」`);
+        else if (r && !r.canceled) showToast(r.error || '导入失败', true);
+      };
+      aside.querySelector('#impCurDir').onclick = async () => {
+        const r = await window.dianaAPI.importCursorFolder();
+        if (r && r.ok) showToast(`已导入光标「${r.name}」`);
+        else if (r && !r.canceled) showToast(r.error || '导入失败', true);
+      };
+      aside.querySelector('#btnBuildCur').onclick = openCursorBuilderModal;
+      aside.querySelector('#openCursorsFolder').onclick = () => window.dianaAPI.openLibraryDir('cursors');
+    }
+  }
+
+  // ---- Drag & Drop Import anywhere on window ----
+  const appEl = document.getElementById('app');
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; appEl.classList.add('drop'); });
+  window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; appEl.classList.remove('drop'); } });
+  window.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  window.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    appEl.classList.remove('drop');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    const p = window.dianaAPI.getPathForFile(f);
+    if (!p) return;
+    const isCursor = libSubTab === 'cursors' || /\.(cur|ico)$/i.test(p);
+    const r = isCursor ? await window.dianaAPI.importCursorFile(p) : await window.dianaAPI.importModelFile(p);
+    if (r && r.ok) showToast(`已导入「${r.name}」`);
+    else if (r && !r.canceled) showToast(r.error || '导入失败', true);
+  });
+
+  // ---- IPC Listeners ----
+  window.dianaAPI.onRunningApps((list) => { runningApps = list || []; if (modalKind === 'apps') renderPauseModal(); });
+  window.dianaAPI.onGameModeUpdate((v) => { isGamePaused = !!v; syncSettingsUI(); });
+  window.dianaAPI.onConfigSync((cfg) => { Object.assign(currentCfg, cfg || {}); syncSettingsUI(); if (document.getElementById('page-lib').classList.contains('on')) renderLibrary(); });
+
+  // =========================================================================
+  // Live 3D/2D Action Stage (12 Clean Borderless Tiles, Syncs with Active Model)
+  // =========================================================================
+  (async () => {
+    currentCfg = await window.dianaAPI.getConfig();
+    libData = await window.dianaAPI.getLibrary();
+    syncSettingsUI();
+    renderLibrary();
+
+    const sharedGL = document.getElementById('sharedGL');
+    const renderer = new DianaWebGLRenderer(sharedGL);
+    const offFxCanvas = document.createElement('canvas');
+    offFxCanvas.width = 220;
+    offFxCanvas.height = 166;
+    const fxHelper = new DianaFXOverlay(offFxCanvas);
+
+    let activePreviewModel = { id: 'builtin_diana', kind: 'mesh3d', hasPajama: true };
+    let activeImg2d = null;
+
+    async function loadPreviewModel(model) {
+      if (!model) return;
+      activePreviewModel = model;
+      if (model.kind === 'image2d') {
+        activeImg2d = await new Promise((res) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = () => res(null);
+          im.src = model.imageUrl;
+        });
+      } else if (model.kind === 'sprite2d') {
+        activeImg2d = null;
+        const manifest = await fetch(model.manifestUrl).then((r) => r.json());
+        await fxHelper.loadSpritePack(model.baseUrl, manifest);
+      } else {
+        activeImg2d = null;
+        if (renderer.outfits[model.id]) {
+          renderer.setOutfit(model.id);
+        } else {
+          const o = await renderer.loadOutfit(model.id, model.baseUrl);
+          if (o.charDef && o.charDef.stickers) await fxHelper.loadStickers(model.baseUrl, o.charDef.stickers).catch(() => {});
+        }
+      }
+      for (const t of tiles) t.dirty = true;
+    }
+
+    const baseOutfit = await renderer.loadOutfit('builtin_diana', 'diana://casual');
+    await fxHelper.loadStickers('diana://casual', baseOutfit.charDef.stickers);
+    await fxHelper.loadSprites('diana://sprites', {
+      pajama_snooze: { folder: 'pajama_sleep', start: 3, end: 5, footRatio: 0.955, heightScale: 0.64 },
+      pajama_wake:   { count: 6, footRatio: 0.955, heightScale: 0.64 },
+      outfit_change: { count: 6, footRatio: 0.956, heightScale: 0.68 },
+    });
+
+    const TILES_DEF = [
+      { key: 'run',           label: '移动',   anim: 'run',      still: 0.15, yaw: 0.65 },
+      { key: 'patLeft',       label: '左键',   anim: 'patLeft',  still: 0.44, yaw: -0.45 },
+      { key: 'patRight',      label: '右键',   anim: 'patRight', still: 0.44, yaw: 0.45 },
+      { key: 'staff',         label: '中键',   anim: 'staff',    still: 0.46, yaw: 0.0 },
+      { key: 'carry',         label: '拖动',   anim: 'carry',    still: 0.25, yaw: 0.68 },
+      { key: 'read',          label: '滚轮',   anim: 'read',     still: 0.35, yaw: -0.22 },
+      { key: 'shy',           label: '轻轻摇', anim: 'shy',      still: 0.25, yaw: 0.0 },
+      { key: 'dizzy',         label: '用力摇', anim: 'dizzy',    still: 0.68, yaw: 0.0 },
+      { key: 'volume_demo',   label: '音量',   anim: 'staff',    still: 0.35, yaw: 0.0, bubble: '关注嘉然！' },
+      { key: 'outfit_change', label: '换装',   sprite: 'outfit_change', anim: 'wave', still: 0.35 },
+      { key: 'sleep',         label: '睡觉',   sprite: 'pajama_snooze', anim: 'sleep', still: 0.35 },
+      { key: 'wakeUp',        label: '惊醒',   sprite: 'pajama_wake',   anim: 'wakeUp', still: 0.45 },
+    ];
+
+    function sampleBaked(anim, u) {
+      if (!anim) return { pose: Object.assign({}, REST), fx: [] };
+      const n = anim.frames;
+      const t = anim.loop ? (((u % 1) + 1) % 1) * n : clamp(u, 0, 1) * (n - 1);
+      const i0 = Math.floor(t) % n;
+      const i1 = anim.loop ? (i0 + 1) % n : Math.min(n - 1, i0 + 1);
+      const frac = t - Math.floor(t);
+      const p = Object.assign({}, REST, anim.still || {});
+      const keys = anim.keys || [];
+      const d0 = anim.data[i0], d1 = anim.data[i1];
+      for (let k = 0; k < keys.length; k++) p[keys[k]] = d0[k] + (d1[k] - d0[k]) * frac;
+      return { pose: p, fx: (anim.fx && anim.fx[i0]) || [] };
+    }
+
+    const showBox = document.getElementById('page-show');
+    let liveDesktopStatus = 'idle';
+    window.dianaAPI.onStatusUpdate((id) => { liveDesktopStatus = id === 'walk' ? 'run' : id; });
+
+    const tiles = TILES_DEF.map((def) => {
+      const el = document.createElement('div');
+      el.className = 'tile';
+      el.innerHTML = `<canvas width="220" height="166"></canvas><span>${def.label}</span>`;
+      showBox.appendChild(el);
+      const cv = el.querySelector('canvas');
+      const t = { def, el, cv, ctx: cv.getContext('2d'), u: def.still, hover: false, play: 0, glow: 0, dirty: true };
+      el.addEventListener('mouseenter', () => { t.hover = true; t.u = 0; t.dirty = true; wakeShowLoop(); });
+      el.addEventListener('mouseleave', () => { t.hover = false; t.dirty = true; wakeShowLoop(); });
+      el.addEventListener('click', () => {
+        t.play = 1.8;
+        t.u = 0;
+        t.dirty = true;
+        wakeShowLoop();
+        window.dianaAPI.testAnim(def.key);
+      });
+      return t;
+    });
+
+    const initModel = (libData.models || []).find((m) => m.id === libData.activeModel);
+    if (initModel && initModel.id !== 'builtin_diana') await loadPreviewModel(initModel);
+
+    window.dianaAPI.onLibrarySync((data) => {
+      libData = data || libData;
+      renderLibrary();
+      const act = (libData.models || []).find((m) => m.id === libData.activeModel);
+      if (act && act.id !== activePreviewModel.id) loadPreviewModel(act).then(() => wakeShowLoop());
+    });
+
+    function drawTile(t, active) {
+      const ctx = t.ctx;
+      const W = 220, H = 166;
+      ctx.clearRect(0, 0, W, H);
+
+      if (t.glow > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = t.glow * 0.78;
+        const grad = ctx.createRadialGradient(W * 0.5, H * 0.80, 4, W * 0.5, H * 0.80, 54);
+        grad.addColorStop(0, '#f388ac');
+        grad.addColorStop(0.7, '#fad6e3');
+        grad.addColorStop(1, 'rgba(250, 214, 227, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(W * 0.5, H * 0.80, 54, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const u = active ? t.u : t.def.still;
+      if (activePreviewModel.kind === 'image2d' && activeImg2d) {
+        const bub = t.def.bubble ? { text: t.def.bubble, loud: true, alpha: 0.96 } : null;
+        fxHelper.drawImage2D(activeImg2d, t.def.anim || 'idle', u, t.def.yaw || 0, 0.25, 1.06, true, [], bub);
+        ctx.drawImage(offFxCanvas, 0, 0);
+        return;
+      }
+
+      if (activePreviewModel.kind === 'sprite2d') {
+        const bub = t.def.bubble ? { text: t.def.bubble, loud: true, alpha: 0.96 } : null;
+        const actKey = t.def.key === 'volume_demo' ? 'wave' : (t.def.sprite || t.def.anim || 'idle');
+        fxHelper.drawSpritePackFrame(actKey, u, t.def.yaw || 0, 0.25, 1.08, true, [], bub);
+        ctx.drawImage(offFxCanvas, 0, 0);
+        return;
+      }
+
+      if (t.def.sprite && activePreviewModel.hasPajama) {
+        fxHelper.drawSpriteFrame(t.def.sprite, u, true, [], 0, 0.25, 1.10, [], null);
+        ctx.drawImage(offFxCanvas, 0, 0);
+      } else if (renderer.active) {
+        const anim = renderer.active.motions.anims[t.def.anim] || renderer.active.motions.anims.idle;
+        const { pose, fx } = sampleBaked(anim, u);
+        const yaw = t.def.yaw ?? -0.35;
+        const { bones, J } = renderer.active.boneComp.compute(pose, yaw);
+        const headTop = window.DianaMath.M.pt(J.head, 0, 0.72, 0.05);
+        renderer.render(bones, yaw, 0.25, 1.05);
+        const bub = t.def.bubble ? { text: t.def.bubble, loud: true, alpha: 0.96 } : null;
+        fxHelper.draw(fx, yaw, 0.25, 1.05, true, headTop, [], bub);
+        ctx.drawImage(sharedGL, 0, 0);
+        ctx.drawImage(offFxCanvas, 0, 0);
+      }
+    }
+
+    // Event-driven Action Showcase loop: 0% CPU & 0% GPU when idle/unhovered!
+    let lastT = performance.now(), lastDrawMs = 0, showLoopActive = false;
+    function wakeShowLoop() {
+      if (showLoopActive) return;
+      showLoopActive = true;
+      lastT = performance.now();
+      requestAnimationFrame(tick);
+    }
+    window.dianaAPI.onStatusUpdate((id) => {
+      const next = id === 'walk' ? 'run' : id;
+      if (next !== liveDesktopStatus) {
+        liveDesktopStatus = next;
+        wakeShowLoop();
+      }
+    });
+    document.querySelectorAll('#mainTabs button').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.tab === 'show') wakeShowLoop();
+    }));
+
+    function tick(now) {
+      const onShow = !document.hidden && document.getElementById('page-show').classList.contains('on');
+      if (!onShow) {
+        showLoopActive = false;
+        return;
+      }
+      if (now - lastDrawMs < 33) {
+        requestAnimationFrame(tick);
+        return;
+      }
+      lastDrawMs = now;
+      const dt = Math.min(0.08, Math.max(0.001, (now - lastT) / 1000));
+      lastT = now;
+
+      let anyAnimating = false;
+      for (const t of tiles) {
+        const isLive = liveDesktopStatus === t.def.key;
+        t.el.classList.toggle('on', isLive || t.hover);
+        if (t.play > 0) t.play = Math.max(0, t.play - dt);
+        const active = isLive || t.hover || t.play > 0;
+        const wantGlow = isLive || t.hover ? 1 : t.play > 0 ? 0.55 : 0;
+        const prevGlow = t.glow;
+        t.glow += (wantGlow - t.glow) * Math.min(1, dt * 10);
+        if (active) {
+          anyAnimating = true;
+          const dur = t.def.sprite ? 1.1 : (((renderer.active && renderer.active.motions.anims[t.def.anim]) || {}).dur || 1.0);
+          t.u = (t.u + dt / dur) % 1.0;
+          drawTile(t, true);
+          t.dirty = true;
+        } else if (t.dirty || Math.abs(t.glow - prevGlow) > 0.005) {
+          anyAnimating = true;
+          drawTile(t, false);
+          if (Math.abs(t.glow - wantGlow) < 0.01) t.dirty = false;
+        }
+      }
+      if (anyAnimating) {
+        requestAnimationFrame(tick);
+      } else {
+        showLoopActive = false; // Completely stop rAF when all 12 tiles are settled -> 0.0% CPU!
+      }
+    }
+    wakeShowLoop();
+  })();
+</script>
+</body>
+</html>

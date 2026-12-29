@@ -1,0 +1,380 @@
+{
+  "pack": "diana_casual",
+  "type": "mesh",
+  "name": {
+    "zh": "嘉然",
+    "en": "Diana"
+  },
+  "mesh": {
+    "file": "figure.bin",
+    "points": 49096,
+    "faces": 83964,
+    "layers": [
+      "skin0.jpg",
+      "skin1.jpg",
+      "skin2.png"
+    ],
+    "rig": true,
+    "bare": true,
+    "joints": {
+      "hip": [
+        0.1808,
+        1.051,
+        0.138
+      ],
+      "knee": [
+        0.1147,
+        0.4837,
+        0.1352
+      ],
+      "ankle": [
+        0.072,
+        0.0512,
+        0.0596
+      ],
+      "shoulder": [
+        0.2247,
+        1.5819,
+        0.0781
+      ],
+      "elbow": [
+        0.4905,
+        1.4556,
+        0.0667
+      ],
+      "wrist": [
+        0.7075,
+        1.4556,
+        0.0818
+      ],
+      "neck": [
+        0.0,
+        1.5556,
+        0.0811
+      ],
+      "palm": 0.133
+    },
+    "fit": {
+      "arm": 0,
+      "stride": 0.65,
+      "lift": 0.68
+    },
+    "belly": [
+      [
+        0.0,
+        0.9,
+        0.04
+      ],
+      [
+        0.34,
+        0.34,
+        0.32
+      ]
+    ],
+    "swings": [
+      {
+        "name": "充气锤",
+        "on": 2,
+        "at": [
+          0.37,
+          1.56,
+          0.08
+        ],
+        "by": {
+          "hammerP": [
+            1,
+            0,
+            0
+          ],
+          "hammerY": [
+            0,
+            1,
+            0
+          ],
+          "hammerR": [
+            0,
+            0,
+            1
+          ]
+        },
+        "size": "hammerS"
+      },
+      {
+        "name": "平底锅",
+        "on": 2,
+        "at": [
+          -0.37,
+          1.56,
+          0.08
+        ],
+        "by": {
+          "panP": [
+            1,
+            0,
+            0
+          ],
+          "panY": [
+            0,
+            1,
+            0
+          ],
+          "panR": [
+            0,
+            0,
+            1
+          ]
+        },
+        "size": "panS"
+      },
+      {
+        "name": "甜甜圈",
+        "on": 0,
+        "at": [
+          0.0,
+          0.54,
+          1.05
+        ],
+        "by": {
+          "donutP": [
+            1,
+            0,
+            0
+          ]
+        },
+        "size": "donutS"
+      },
+      {
+        "name": "饭碗",
+        "on": 2,
+        "at": [
+          0.1,
+          1.24,
+          0.54
+        ],
+        "by": {
+          "bowlP": [
+            1,
+            0,
+            0
+          ],
+          "bowlR": [
+            0,
+            0,
+            1
+          ]
+        },
+        "size": "bowlS"
+      },
+      {
+        "name": "筷子",
+        "on": 9,
+        "at": [
+          -0.7725,
+          1.4556,
+          0.0818
+        ],
+        "by": {
+          "chopP": [
+            1,
+            0,
+            0
+          ],
+          "chopY": [
+            0,
+            1,
+            0
+          ],
+          "chopR": [
+            0,
+            0,
+            1
+          ]
+        },
+        "size": "chopS"
+      },
+      {
+        "name": "圈圈眼",
+        "on": 3,
+        "at": [
+          0.0,
+          1.933,
+          0.395
+        ],
+        "size": "dizzyEyeS"
+      },
+      {
+        "name": "痴呆眼",
+        "on": 3,
+        "at": [
+          0.0,
+          1.933,
+          0.395
+        ],
+        "size": "dazeEyeS"
+      },
+      {
+        "name": "口水",
+        "on": 3,
+        "at": [
+          0.0322,
+          1.7778,
+          0.4116
+        ],
+        "by": {
+          "droolR": [
+            0,
+            0,
+            1
+          ]
+        },
+        "g": [
+          0.85,
+          0.85
+        ],
+        "size": "droolS"
+      }
+    ],
+    "extra": [
+      "hammerS",
+      "hammerP",
+      "hammerY",
+      "hammerR",
+      "panS",
+      "panP",
+      "panY",
+      "panR",
+      "donutS",
+      "donutP",
+      "bowlS",
+      "bowlP",
+      "bowlR",
+      "chopS",
+      "chopP",
+      "chopY",
+      "chopR",
+      "dizzyEyeS",
+      "dazeEyeS",
+      "droolS",
+      "droolR"
+    ],
+    "soft": {
+      "shade": [
+        0.9,
+        0.85,
+        0.88
+      ],
+      "edge": [
+        1.05,
+        1.03,
+        1.04
+      ],
+      "crease": [
+        0.88,
+        0.82,
+        0.85
+      ],
+      "gloss": 0.12
+    },
+    "morphs": []
+  },
+  "motions": "motions.json",
+  "stickers": {
+    "file": "stickers.png",
+    "cells": {
+      "drool": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "rice": [
+        256,
+        0,
+        256,
+        256
+      ],
+      "star": [
+        512,
+        0,
+        256,
+        256
+      ],
+      "daze": [
+        768,
+        0,
+        256,
+        256
+      ],
+      "spiral_eyes": [
+        1024,
+        0,
+        256,
+        256
+      ]
+    }
+  },
+  "theme": {
+    "on": "#ffffff",
+    "main": "#e86488",
+    "deep": "#b93d60",
+    "alt": "#f6c453",
+    "heart": "#ff7aa2",
+    "glow": "#ffe0ea",
+    "spark": "#fff4f8",
+    "track": "#ffd2e0",
+    "staff": "#f07b9a",
+    "shout": "#e8507a"
+  },
+  "labels": {
+    "patLeft": {
+      "zh": "1000 ton 充气锤",
+      "en": "1000t Hammer"
+    },
+    "patRight": {
+      "zh": "A-SOUL 平底锅",
+      "en": "Frying Pan"
+    },
+    "staff": {
+      "zh": "开心原地蹦跶",
+      "en": "Happy Hop"
+    },
+    "carry": {
+      "zh": "推粉色甜甜圈",
+      "en": "Push Donut"
+    },
+    "pray": {
+      "zh": "罚站痴呆流口水",
+      "en": "Dazed Drool"
+    },
+    "read": {
+      "zh": "端碗猛猛干饭",
+      "en": "Eat Rice"
+    },
+    "shy": {
+      "zh": "轻摇冒爱心",
+      "en": "Shy Hearts"
+    },
+    "dizzy": {
+      "zh": "猛摇转晕坐地",
+      "en": "Dizzy Fall"
+    },
+    "wakeUp": {
+      "zh": "蹭一下惊醒",
+      "en": "Pop Wake"
+    }
+  },
+  "hush": {
+    "zh": "嘉然今天吃什么……",
+    "en": "What's for dinner…"
+  },
+  "file": {
+    "name": {
+      "zh": "嘉然的日记.txt",
+      "en": "diana_diary.txt"
+    },
+    "text": {
+      "zh": "嘉然今天吃什么？\n\n1. 粉色草莓糖霜甜甜圈\n2. 满满一大碗白米饭\n3. 关注嘉然，顿顿解馋！\n\n（如果有人敢欺负嘉心糖，就用 1000 ton 充气锤和平底锅伺候！）",
+      "en": "What's Diana eating today?\n\n1. Pink strawberry frosted donut\n2. A big bowl of steamed rice\n3. Follow Diana for yummy meals every day!"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist_release/
+out/
+*.log
+*.mp4
+*.wav
+*.m4a
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+diana_config.json

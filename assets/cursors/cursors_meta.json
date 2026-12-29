@@ -1,0 +1,17 @@
+{
+  "arrow": {
+    "file": "jxt_arrow_hd.png",
+    "hx": 0.0391,
+    "hy": 0.0352
+  },
+  "hand": {
+    "file": "jxt_hand_hd.png",
+    "hx": 0.0742,
+    "hy": 0.0508
+  },
+  "ibeam": {
+    "file": "jxt_ibeam_hd.png",
+    "hx": 0.5,
+    "hy": 0.5
+  }
+}

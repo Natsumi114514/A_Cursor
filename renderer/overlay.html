@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title></title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      user-select: none;
+      -webkit-app-region: no-drag;
+    }
+    #stage {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 372px;
+      height: 372px;
+      pointer-events: none;
+      will-change: transform;
+      z-index: 1;
+    }
+    #stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #fx { z-index: 2; }
+    #gl { z-index: 1; }
+    /* Ultra-smooth 256px GPU-composited HD Jiaxintang pointer (ZERO pixelation!) */
+    #hd-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 36px;
+      height: 36px;
+      pointer-events: none;
+      z-index: 99;
+      display: none;
+      will-change: transform;
+      filter: drop-shadow(0 2px 3px rgba(140, 45, 78, 0.28));
+      transform-origin: top left;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <canvas id="fx"></canvas>
+  </div>
+  <img id="hd-cursor" alt="" />
+
+  <script src="./math3d.js"></script>
+  <script src="./webgl_renderer.js"></script>
+  <script src="./fx_overlay.js"></script>
+  <script src="./pet_engine.js"></script>
+  <script>
+    (async () => {
+      const stage = document.getElementById('stage');
+      const glCanvas = document.getElementById('gl');
+      const fxCanvas = document.getElementById('fx');
+      const hdCursor = document.getElementById('hd-cursor');
+      let curBox = 0;
+
+      // Load crisp 256x256 HD cursor pack & exact click hotspots (supports hot-swap!)
+      let curBaseUrl = 'diana://cursors';
+      let curMeta = { arrow: { file: 'jxt_arrow_hd.png', hx: 0.05, hy: 0.05 }, hand: { file: 'jxt_hand_hd.png', hx: 0.08, hy: 0.06 }, ibeam: { file: 'jxt_ibeam_hd.png', hx: 0.5, hy: 0.5 } };
+      try {
+        curMeta = await fetch('diana://cursors/cursors_meta.json').then((r) => r.json());
+      } catch (_) {}
+
+      let customCursorOn = false;
+      let cursorSize = 36;
+      let cursorShape = 'arrow';
+      let ptrX = -200, ptrY = -200;
+      let clickScale = 1.0;
+
+      function applyCursorVisual() {
+        if (!customCursorOn) {
+          hdCursor.style.display = 'none';
+          return;
+        }
+        const m = curMeta[cursorShape] || curMeta.arrow;
+        const wantSrc = `${curBaseUrl}/${encodeURIComponent(m.file)}`;
+        if (hdCursor.dataset.src !== wantSrc) {
+          hdCursor.dataset.src = wantSrc;
+          hdCursor.src = wantSrc;
+        }
+        hdCursor.style.width = cursorSize + 'px';
+        hdCursor.style.height = cursorSize + 'px';
+        hdCursor.style.display = 'block';
+        const ox = ptrX - m.hx * cursorSize;
+        const oy = ptrY - m.hy * cursorSize;
+        hdCursor.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0) scale(${clickScale})`;
+      }
+
+      function syncStageSize(box) {
+        if (!box || box === curBox) return;
+        curBox = box;
+        stage.style.width = box + 'px';
+        stage.style.height = box + 'px';
+        const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+        const px = Math.max(1, Math.round(box * dpr));
+        glCanvas.width = px;
+        glCanvas.height = px;
+        fxCanvas.width = px;
+        fxCanvas.height = px;
+      }
+      syncStageSize(372);
+
+      const renderer = new DianaWebGLRenderer(glCanvas);
+      const fx = new DianaFXOverlay(fxCanvas);
+      const outfit = await renderer.loadOutfit('casual', 'diana://casual');
+      await fx.loadStickers('diana://casual', outfit.charDef.stickers);
+      await fx.loadSprites('diana://sprites', {
+        pajama_doze:   { folder: 'pajama_sleep', start: 0, end: 2, footRatio: 0.955, heightScale: 0.56 },
+        pajama_snooze: { folder: 'pajama_sleep', start: 3, end: 5, footRatio: 0.955, heightScale: 0.56 },
+        pajama_wake:   { count: 6, footRatio: 0.955, heightScale: 0.56 },
+        outfit_change: { count: 6, footRatio: 0.956, heightScale: 0.60 },
+      });
+
+      const engine = new DianaPetEngine(renderer, fx);
+      engine.start();
+
+      let currentModelId = 'builtin_diana';
+      async function switchActiveModel(model) {
+        if (!model || model.id === currentModelId) return;
+        currentModelId = model.id;
+        try {
+          if (model.kind === 'image2d') {
+            const img = await new Promise((res, rej) => {
+              const im = new Image();
+              im.onload = () => res(im);
+              im.onerror = rej;
+              im.src = model.imageUrl;
+            });
+            engine.setModelMode(model, img);
+          } else if (model.kind === 'sprite2d') {
+            const manifest = await fetch(model.manifestUrl).then((r) => r.json());
+            await fx.loadSpritePack(model.baseUrl, manifest);
+            engine.setModelMode(model, null);
+          } else {
+            if (renderer.outfits[model.id]) {
+              renderer.setOutfit(model.id);
+              const def = renderer.outfits[model.id].charDef;
+              if (def && def.stickers) await fx.loadStickers(model.baseUrl, def.stickers).catch(() => {});
+            } else {
+              const loaded = await renderer.loadOutfit(model.id, model.baseUrl);
+              if (loaded.charDef && loaded.charDef.stickers) {
+                await fx.loadStickers(model.baseUrl, loaded.charDef.stickers).catch(() => {});
+              }
+            }
+            engine.setModelMode(model, null);
+          }
+        } catch (err) {
+          console.error('Model switch failed:', err);
+        }
+      }
+
+      let ptrDirty = false;
+      function scheduleCursorVisual() {
+        if (ptrDirty) return;
+        ptrDirty = true;
+        requestAnimationFrame(() => {
+          ptrDirty = false;
+          applyCursorVisual();
+        });
+      }
+
+      if (window.dianaAPI) {
+        window.dianaAPI.onPetEvent((ev) => {
+          if (ev.t === 'set_model' && ev.model) {
+            switchActiveModel(ev.model);
+            return;
+          }
+          if (ev.t === 'set_cursor_pack' && ev.pack) {
+            curBaseUrl = ev.pack.baseUrl || 'diana://cursors';
+            curMeta = ev.pack.meta || curMeta;
+            hdCursor.dataset.src = '';
+            applyCursorVisual();
+            return;
+          }
+          if (ev.t === 'ptr') {
+            ptrX = ev.x;
+            ptrY = ev.y;
+            scheduleCursorVisual();
+            return;
+          }
+          if (ev.t === 'small' && ev.shape) {
+            cursorShape = ev.shape;
+            applyCursorVisual();
+          }
+          if (ev.t === 'click' && customCursorOn) {
+            clickScale = 0.86;
+            applyCursorVisual();
+            setTimeout(() => { clickScale = 1.0; applyCursorVisual(); }, 110);
+          }
+          if (ev.t === 'config' && ev.config) {
+            customCursorOn = !!ev.config.customCursor;
+            cursorSize = ev.config.cursorSize || 36;
+            applyCursorVisual();
+          }
+          if (ev.t === 'paused') {
+            if (ev.v) hdCursor.style.display = 'none';
+            else applyCursorVisual();
+          }
+          if (ev.t === 'move_info') {
+            if (ev.box) syncStageSize(ev.box);
+            if (typeof ev.wx === 'number' && typeof ev.wy === 'number') {
+              stage.style.transform = `translate3d(${ev.wx}px, ${ev.wy}px, 0)`;
+            }
+          }
+          engine.onHookEvent(ev);
+        });
+        window.dianaAPI.notifyReady();
+      }
+    })();
+  </script>
+</body>
+</html>

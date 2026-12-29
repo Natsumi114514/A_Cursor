@@ -7,10 +7,15 @@
 **嘉然 2D / 3D 桌面交互光标伴侣 & 嘉心糖高清指针**
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square)](#)
+[![Release](https://img.shields.io/badge/Download-v1.0.0%20%E5%8D%95%E6%96%87%E4%BB%B6%E4%BE%BF%E6%90%BA%E7%89%88-e65c85?style=flat-square)](https://github.com/Natsumi114514/A_Cursor/releases/tag/v1.0.0)
 [![Electron](https://img.shields.io/badge/Electron-35-47848F?style=flat-square)](#)
 [![Go](https://img.shields.io/badge/Win32%20Hook-Go-00ADD8?style=flat-square)](#)
 
 </div>
+
+## 快速下载使用
+
+前往 [**Releases v1.0.0**](https://github.com/Natsumi114514/A_Cursor/releases/tag/v1.0.0) 直接下载单文件便携版 [**A_Cursor.exe**](https://github.com/Natsumi114514/A_Cursor/releases/download/v1.0.0/A_Cursor.exe)，双击即可运行（无需安装运行库）。
 
 ## 简介
 
